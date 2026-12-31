@@ -10,7 +10,7 @@ const ccTask=(app,id)=>{const t=app.s.tasks.find(t=>t.id===id);t.x=!t.x;const g=
 const ccTwin=(s,t)=>{const m=s.goals[2].m[0],f=s.tasks.find(x=>x.id==='fern'),o=t===f?m:t===m?f:null,was=o&&o.x;if(o)o.x=t.x;return ()=>{if(o)o.x=was}};
 // A deadline is written once. The class, the task and the calendar all follow it. Returns how to put it back.
 const ccDue=(s,id,when,label)=>{const c=s.courses.find(c=>c[6]===id),t=s.tasks.find(t=>t.id===id),e=s.events.find(e=>e.due===id),a=[c[2],t?.w,e?.x];c[2]=when;if(t)t.w=when[0].toUpperCase()+when.slice(1);if(e&&label)e.x=label;return ()=>{c[2]=a[0];if(t)t.w=a[1];if(e)e.x=a[2]}};
-const ccTotal=(s,iou)=>s.jars.reduce((a,j)=>a+(j[5]&&!iou?0:j[2]),0),ccLate=s=>s.timers.filter(t=>t[3]!=='ok').length;
+const ccTotal=(s,iou)=>s.jars.reduce((a,j)=>a+(j[5]&&!iou?0:j[2]),0),ccLate=s=>s.timers.filter(t=>t[3]!=='ok').length,ccAsked=s=>s.audit.filter(a=>a.ask&&!a.got),ccLateTasks=s=>s.tasks.filter(t=>t.b==='Overdue'&&!t.x);
 // Two things that can happen to a source. Every page that depends on it changes by itself.
 const ccCount=(app,go)=>{const s=app.s,j=s.jars[0],e=s.events.find(e=>e.t==='Budget draft'),t=s.timers.find(t=>t[0]==='Count the jar'),i=s.desk.findIndex(d=>d.id==='count'),d=s.desk[i],a=[j[2],j[3],j[4],e.x,e.old,t[2],t[3]];[j[2],j[3],j[4]]=[19,'today',0];e.x='Uses today’s count';e.old=0;t[2]='today';t[3]='ok';if(d)s.desk.splice(i,1);
  app.did('The jar was counted: $19',()=>{[j[2],j[3],j[4],e.x,e.old,t[2],t[3]]=a;if(d)s.desk.splice(i,0,d)},'Money')};
@@ -23,8 +23,8 @@ SCREENS.today=(P,app)=>{const s=app.s;ccWire(P,()=>{const day=s.events.filter(e=
  <div class="day">${rest.map(e=>`<div class="${e.b<s.now?'past':''} ${e.old?'warn':''}"><small>${ccHour(e.a)}</small><b>${e.t}</b><span>${e.x}</span></div>`).join('')}</div>
  ${ccH('Due soon',open+' open in all')}${due.map(t=>ccTick(t,'tick',t.id)).join('')}</div>
  <aside>${ccH('Needs you')}<button type="button" class="card l-amber lk1" data-do="go" data-v="review"><strong>${s.desk.length?s.desk.length+' on the Desk':'The Desk is clear'}</strong><span>${s.desk.length?s.desk[0].t:'Nothing waits for an answer.'}</span></button>
- ${s.jars[0][4]?`<button type="button" class="card l-bad lk1" data-do="go" data-v="money"><strong>The jar count is old</strong><span>19 days. Money figures carry the mark.</span></button>`:''}
- ${ccH('System')}<button type="button" class="card lk1" data-do="go" data-v="floor"><strong>${s.crew.filter(c=>c.s==='blocked').length?'1 helper is stuck':'Everything is running'}</strong><span>${s.timers.length-ccLate(s)} of ${s.timers.length} timed jobs on time</span></button>
+ ${s.jars[0][4]?`<button type="button" class="card l-bad lk1" data-do="go" data-v="money"><strong>The jar count is old</strong><span>19 days. Money figures carry the mark.</span></button>`:''}${ccAsked(s).map(a=>`<button type="button" class="card l-amber lk1" data-do="go" data-v="term"><strong>${a.t}</strong><span>Two dates disagree.</span></button>`).join('')}${ccLateTasks(s).map(t=>`<button type="button" class="card l-bad lk1" data-do="go" data-v="tasks"><strong>1 task is overdue</strong><span>${ccEsc(t.t)}</span></button>`).join('')}
+ ${ccH('System')}<button type="button" class="card lk1" data-do="go" data-v="floor"><strong>${s.crew.filter(c=>c.s==='blocked').length?'1 helper is stuck':!s.fern[29]?'The plant sensor is quiet':ccLate(s)?'1 timed job is late':'Everything is running'}</strong><span>${s.timers.length-ccLate(s)} of ${s.timers.length} timed jobs on time</span></button>
  ${ccH('Next')}<ul class="pls"><li><b>Wed</b> Lemonade stand, 5:00</li><li><b>Thu</b> Case readout, 3:00</li><li><b>Fri</b> Interview, 2:00</li></ul></aside></div>`},
  {tick:v=>ccTask(app,v),go:v=>{app.go(v);return false}})};
 
