@@ -25,16 +25,18 @@ SCREENS.brain=(P,app)=>{
  const idle=()=>{sel=null;paint();O.innerHTML=`<h3>One place for what I know</h3><p>Every dot is a note and every line is a link between two of them. Bigger dots have more links. Search, tap a dot, or follow one of the example questions.</p><p>The questions are scripted for this sample. The real one has the map and the search.</p>`};
  const open=i=>{wipe();sel=i;const n=by[i],s=new Set([i,...n.to]);paint(s);O.innerHTML=`<p class="kd"><i style="background:${NOTE_COLORS[n.k]}"></i>${n.k}</p><h3>${n.t}</h3><p>${say(n.x)}</p><p class="nl">Linked to</p><div class="ncs">${n.to.map(chip).join('')}</div>`};
  const ask=k=>{wipe();sel=null;const A=ASK[k];q$(`[data-ask="${k}"]`).setAttribute('aria-pressed','true');const seen=new Set(),pts=A.path.map(i=>[by[i].px,by[i].py]);O.innerHTML=`<h3>${A.q}</h3><p class="rd">Reading note 1 of ${A.path.length}</p>`;
-  const end=()=>{const s=new Set(A.path);paint(s);T.setAttribute('d','M'+pts.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L'));O.innerHTML=`<h3>${A.q}</h3><p>${say(A.a)}</p><p class="nl">Built from these notes</p><div class="ncs">${A.use.map(chip).join('')}</div>`};
+  const end=()=>{const s=new Set(A.path);paint(s);T.setAttribute('d','M'+pts.map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L'));O.innerHTML=`<h3>${A.q}</h3><p>${say(A.a)}</p><p class="nl">Built from these notes</p><div class="ncs">${A.use.map(chip).join('')}</div>`;const r=O.getBoundingClientRect();if(r.top<innerHeight&&r.bottom>60)see()};
   if(app.calm()){end();return}
   A.path.forEach((i,j)=>timer.push(setTimeout(()=>{seen.add(i);paint(seen);T.setAttribute('d','M'+pts.slice(0,j+1).map(p=>p.map(v=>v.toFixed(1)).join(' ')).join('L'));const s=O.querySelector('.rd');if(s)s.textContent=`Reading note ${j+1} of ${A.path.length}: ${by[i].t}`},j*430)));timer.push(setTimeout(end,A.path.length*430+260))};
+ // On a phone the answer sits under the map, which may be out of sight, so the page moves just enough to show it.
+ const see=()=>{if(app.narrow()){app.unfold();O.scrollIntoView({block:'nearest',behavior:app.calm()?'auto':'smooth'})}};app.see=see;
  const find=v=>{wipe();sel=null;q=v.trim().toLowerCase();if(!q)return idle();const w=q.split(/\s+/),hit=all.filter(n=>w.every(x=>(n.t+' '+say(n.x)+' '+n.k).toLowerCase().includes(x))),s=new Set(hit.map(n=>n.id));paint(s);O.innerHTML=hit.length?`<h3>${hit.length} note${hit.length>1?'s':''}</h3><div class="ncs">${hit.slice(0,9).map(n=>chip(n.id)).join('')}</div>${hit.length>9?`<p>and ${hit.length-9} more on the map</p>`:''}`:`<h3>Nothing found</h3><p>No note mentions that, and the page does not guess.</p>`};
- P.onclick=e=>{const n=e.target.closest('[data-n]'),o=e.target.closest('[data-open]'),a=e.target.closest('[data-ask]'),k=e.target.closest('[data-k]');if(n)open(n.dataset.n);else if(o)open(o.dataset.open);else if(a)ask(+a.dataset.ask);else if(k){const v=k.dataset.k;off.has(v)?off.delete(v):off.add(v);k.setAttribute('aria-pressed',!off.has(v));sel?open(sel):idle()}else if(e.target===G)idle()};
- P.onkeydown=e=>{const n=e.target.closest?.('[data-n]');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(n.dataset.n)}};
+ P.onclick=e=>{const n=e.target.closest('[data-n]'),o=e.target.closest('[data-open]'),a=e.target.closest('[data-ask]'),k=e.target.closest('[data-k]');if(n||o||a){n?open(n.dataset.n):o?open(o.dataset.open):ask(+a.dataset.ask);see()}else if(k){const v=k.dataset.k;off.has(v)?off.delete(v):off.add(v);k.setAttribute('aria-pressed',!off.has(v));sel?open(sel):idle()}else if(e.target===G)idle()};
+ P.onkeydown=e=>{const n=e.target.closest?.('[data-n]');if(n&&(e.key==='Enter'||e.key===' ')){e.preventDefault();open(n.dataset.n);see()}};
  P.oninput=e=>{if(e.target.id==='nq')find(e.target.value)};
  idle();
  if(app.goto){open(app.goto);app.goto=null}
- return ()=>{wipe();P.onclick=P.oninput=P.onkeydown=null};
+ return ()=>{wipe();app.see=null;P.onclick=P.oninput=P.onkeydown=null};
 };
 
 
